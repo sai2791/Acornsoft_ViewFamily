@@ -116,7 +116,7 @@ l007a                           = &007a
 current_tab_key                 = &007b
 folding_flag                    = &007c
 cursor_moved_flag               = &007d
-l007e                           = &007e
+Compare_char                    = &007e
 input_buffer_ptr                = &007f
 l0081                           = &0081
 l0082                           = &0082
@@ -177,7 +177,6 @@ array_of_screenwidths           = &07cd
 input_filename                  = &07ec
 l0d65                           = &0d65
 rom_workspace_array             = &0df0
-l2000                           = &2000
 l2065                           = &2065
 l206f                           = &206f
 l20ff                           = &20ff
@@ -192,7 +191,6 @@ l6964                           = &6964
 l6967                           = &6967
 l6977                           = &6977
 l6c61                           = &6c61
-l6d28                           = &6d28
 l6e65                           = &6e65
 l6f74                           = &6f74
 l6f77                           = &6f77
@@ -368,7 +366,7 @@ l8094 = brk_handler_ptr+1
 ; ***************************************************************************************
 .continue_after_display_bytes_free
     jsr compute_bytes_free                                            ; 80d2: 20 77 af     w.
-    jsr sub_ca66a                                                     ; 80d5: 20 6a a6     j.
+    jsr render_number                                                 ; 80d5: 20 6a a6     j.
     jsr osnewl                                                        ; 80d8: 20 e7 ff     ..            ; Write newline (characters 10 and 13)
 ; &80db referenced 1 time by &80be
 .c80db
@@ -383,10 +381,6 @@ l8094 = brk_handler_ptr+1
     jsr print_inline_string                                           ; 80e7: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
 ; overlapping: eor #&6e ; 'n'                                         ; 80ea: 49 6e       In
     equs "Input file is "                                             ; 80ea: 49 6e 70... Inp
-; overlapping: bvs sub_c8163                                          ; 80ec: 70 75       pu
-; overlapping: stz oshwm+1,x                                          ; 80ee: 74 20       t
-; overlapping: ror print_flags                                        ; 80f0: 66 69       fi
-; overlapping: jmp (l2065)                                            ; 80f2: 6c 65 20    le
     equb 0                                                            ; 80f8: 00          .
 
     lda input_file_empty_flag                                         ; 80f9: a5 41       .A
@@ -394,20 +388,14 @@ l8094 = brk_handler_ptr+1
 ; ***************************************************************************************
 .display_not
     jsr print_inline_string                                           ; 80fd: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
-; overlapping: ror l746f                                              ; 8100: 6e 6f 74    not
     equs "not "                                                       ; 8100: 6e 6f 74... not
-; overlapping: jsr l2000                                              ; 8103: 20 00 20     .
     equb 0                                                            ; 8104: 00          .
 
 ; ***************************************************************************************
 ; &8105 referenced 1 time by &80fb
 .display_empty
     jsr print_inline_string                                           ; 8105: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
-; overlapping: lda (l00a7)                                            ; 8106: b2 a7       ..
-; overlapping: adc l006d                                              ; 8108: 65 6d       em
     equs "empty"                                                      ; 8108: 65 6d 70... emp
-; overlapping: bvs l8180                                              ; 810a: 70 74       pt
-; overlapping: adc top,y                                              ; 810c: 79 0d 00    y..
     equb &0d, 0                                                       ; 810d: 0d 00       ..
 
 ; ***************************************************************************************
@@ -418,7 +406,7 @@ l8094 = brk_handler_ptr+1
     equb 0                                                            ; 811e: 00          .
 
     lda current_screen_mode                                           ; 811f: a5 37       .7
-    ora #&30 ; '0'                                                    ; 8121: 09 30       .0
+    ora #&30 ; '0'                                                    ; 8121: 09 30       .0             ; Convert Screen Mode to ASCII Char
     jsr oswrch                                                        ; 8123: 20 ee ff     ..            ; Write character
     jsr osnewl                                                        ; 8126: 20 e7 ff     ..            ; Write newline (characters 10 and 13)
     lda printer_driver_name                                           ; 8129: ad 84 07    ...
@@ -426,13 +414,8 @@ l8094 = brk_handler_ptr+1
 ; ***************************************************************************************
 .display_printer
     jsr print_inline_string                                           ; 812e: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
-; overlapping: bvc l81a5                                              ; 8131: 50 72       Pr
     equs "Printer "                                                   ; 8131: 50 72 69... Pri
-; overlapping: adc #&6e ; 'n'                                         ; 8133: 69 6e       in
-; overlapping: stz doc_ptr2,x                                         ; 8135: 74 65       te
-; overlapping: adc (oshwm+1)                                          ; 8137: 72 20       r
-
-    brk                                                               ; 8139: 00          .
+    equb 0                                                            ; 8139: 00          .
 
     ldx #0                                                            ; 813a: a2 00       ..
 ; &813c referenced 1 time by &8147
@@ -450,9 +433,7 @@ l8094 = brk_handler_ptr+1
 ; ***************************************************************************************
 .display_m
     jsr print_inline_string                                           ; 814d: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
-; overlapping: jsr l6d28                                              ; 8150: 20 28 6d     (m
     equs " (m)"                                                       ; 8150: 20 28 6d...  (m
-; overlapping: and #0                                                 ; 8153: 29 00       ).
     equb 0                                                            ; 8154: 00          .
 
 ; &8155 referenced 1 time by &814b
@@ -468,7 +449,6 @@ l8094 = brk_handler_ptr+1
     beq c8189                                                         ; 815e: f0 29       .)
     tya                                                               ; 8160: 98          .
     bne c817d                                                         ; 8161: d0 1a       ..
-.sub_c8163
     stx l0083                                                         ; 8163: 86 83       ..
 ; ***************************************************************************************
 .display_markers_set
@@ -484,10 +464,7 @@ l8094 = brk_handler_ptr+1
 ; &817d referenced 1 time by &8161
 .c817d
     lda #&2c ; ','                                                    ; 817d: a9 2c       .,
-.sub_c817f
-l8180 = sub_c817f+1
     jsr oswrch                                                        ; 817f: 20 ee ff     ..            ; Write character 44
-; overlapping: inc sub_c8aff                                          ; 8180: ee ff 8a    ...
 ; &8182 referenced 1 time by &817b
 .c8182
     txa                                                               ; 8182: 8a          .
@@ -515,15 +492,10 @@ l8180 = sub_c817f+1
     stx error_handling_mode                                           ; 81a0: 86 4e       .N
     txs                                                               ; 81a2: 9a          .
     inx                                                               ; 81a3: e8          .              ; X=&00
-.sub_c81a4
-l81a5 = sub_c81a4+1
     stx print_flags                                                   ; 81a4: 86 69       .i
-; overlapping: adc #&20 ; ' '                                         ; 81a5: 69 20       i
 ; ***************************************************************************************
 .display_prompt
     jsr print_inline_string                                           ; 81a6: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
-; overlapping: lda (l00a7)                                            ; 81a7: b2 a7       ..
-; overlapping: equb &3d, <(ruler_right_stop), >(ruler_right_stop) ; and+2 ruler_right_stop,x; 81a9: 3d 3e 00    =>.
     equs "=>"                                                         ; 81a9: 3d 3e       =>
     equb 0                                                            ; 81ab: 00          .
 
@@ -545,12 +517,13 @@ l81a5 = sub_c81a4+1
     bcc input_line_not_escaped                                        ; 81ca: 90 17       ..
     jsr acknowledge_escape                                            ; 81cc: 20 26 a7     &.
     jsr check_for_bad_document                                        ; 81cf: 20 3a 8e     :.
-    beq c81da                                                         ; 81d2: f0 06       ..
+    beq jump_run_editor                                               ; 81d2: f0 06       ..
     jsr display_NL_then_no_text                                       ; 81d4: 20 62 8e     b.
     jmp cli_loop                                                      ; 81d7: 4c 98 81    L..
 
+; ***************************************************************************************
 ; &81da referenced 1 time by &81d2
-.c81da
+.jump_run_editor
     jmp run_editor                                                    ; 81da: 4c e7 9a    L..
 
 ; ***************************************************************************************
@@ -656,12 +629,12 @@ l81a5 = sub_c81a4+1
     lda #0                                                            ; 8270: a9 00       ..
     sta print_xpos                                                    ; 8272: 85 78       .x
     jsr sub_c8a03                                                     ; 8274: 20 03 8a     ..
-    bcs c82c1                                                         ; 8277: b0 48       .H
+    bcs jump_to_error_not_enough_memory                               ; 8277: b0 48       .H
     jsr c8b2f                                                         ; 8279: 20 2f 8b     /.
     beq loop_c8267                                                    ; 827c: f0 e9       ..
     ldx ptr3                                                          ; 827e: a6 1d       ..
     ldy ptr3+1                                                        ; 8280: a4 1e       ..
-    jsr sub_ca66a                                                     ; 8282: 20 6a a6     j.
+    jsr render_number                                                 ; 8282: 20 6a a6     j.
     jsr print_inline_string                                           ; 8285: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
 ; ***************************************************************************************
 ; overlapping: jsr l7473                                              ; 8288: 20 73 74     st
@@ -694,8 +667,9 @@ l81a5 = sub_c81a4+1
     equs "No string found"                                            ; 82b1: 4e 6f 20... No
     equb &ff                                                          ; 82c0: ff          .
 
+; ***************************************************************************************
 ; &82c1 referenced 1 time by &8277
-.c82c1
+.jump_to_error_not_enough_memory
     jmp error_not_enough_memory                                       ; 82c1: 4c f3 84    L..
 
 ; &82c4 referenced 2 times by &8357, &8360
@@ -703,7 +677,7 @@ l81a5 = sub_c81a4+1
     iny                                                               ; 82c4: c8          .
     lda input_buffer,y                                                ; 82c5: b9 00 05    ...
     sta l0084                                                         ; 82c8: 85 84       ..
-    cmp l007e                                                         ; 82ca: c5 7e       .~
+    cmp Compare_char                                                  ; 82ca: c5 7e       .~
     beq return_2                                                      ; 82cc: f0 02       ..
     cmp #&0d                                                          ; 82ce: c9 0d       ..
 ; &82d0 referenced 3 times by &82cc, &82ee, &830d
@@ -756,7 +730,7 @@ l81a5 = sub_c81a4+1
 
 ; &831f referenced 1 time by &8305
 .c831f
-    jsr sub_ca902                                                     ; 831f: 20 02 a9     ..
+    jsr print_memory_full_press_escape                                ; 831f: 20 02 a9     ..
     jmp esc_key                                                       ; 8322: 4c dd 81    L..
 
 ; &8325 referenced 1 time by &82ff
@@ -1381,7 +1355,7 @@ l866d = c866c+1
     bne c866c                                                         ; 86dd: d0 8d       ..
     ldx tmp8                                                          ; 86df: a6 8d       ..
     ldy tmp9                                                          ; 86e1: a4 8e       ..
-    jsr sub_ca66a                                                     ; 86e3: 20 6a a6     j.
+    jsr render_number                                                 ; 86e3: 20 6a a6     j.
     jsr print_inline_string                                           ; 86e6: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
 ; overlapping: jsr l6f77                                              ; 86e9: 20 77 6f     wo
     equs " word(s) counted."                                          ; 86e9: 20 77 6f...  wo
@@ -1457,10 +1431,11 @@ l866d = c866c+1
     bcs display_folding                                               ; 875d: b0 09       ..
     ldx #&80                                                          ; 875f: a2 80       ..
     tay                                                               ; 8761: a8          .
-    beq c8766                                                         ; 8762: f0 02       ..
+    beq fold_cmd_store_folding_flag                                   ; 8762: f0 02       ..
     ldx #0                                                            ; 8764: a2 00       ..
+; ***************************************************************************************
 ; &8766 referenced 1 time by &8762
-.c8766
+.fold_cmd_store_folding_flag
     stx folding_flag                                                  ; 8766: 86 7c       .|
 ; ***************************************************************************************
 ; &8768 referenced 2 times by &8754, &875d
@@ -2078,7 +2053,6 @@ l866d = c866c+1
 .c8afb
     cmp #2                                                            ; 8afb: c9 02       ..
     bne c8b01                                                         ; 8afd: d0 02       ..
-.sub_c8aff
     lda #&20 ; ' '                                                    ; 8aff: a9 20       .
 ; &8b01 referenced 1 time by &8afd
 .c8b01
@@ -2603,7 +2577,7 @@ l866d = c866c+1
     cmp #&0d                                                          ; 8db2: c9 0d       ..
     beq add_CR_to_filename                                            ; 8db4: f0 23       .#
     iny                                                               ; 8db6: c8          .
-    cmp l007e                                                         ; 8db7: c5 7e       .~
+    cmp Compare_char                                                  ; 8db7: c5 7e       .~
     beq add_CR_to_filename                                            ; 8db9: f0 1e       ..
     sta filename_buffer,x                                             ; 8dbb: 9d 5c 07    .\.
     inx                                                               ; 8dbe: e8          .
@@ -2638,11 +2612,11 @@ l866d = c866c+1
 ; &8de1 referenced 1 time by &81e5
 .sub_c8de1
     lda #&20 ; ' '                                                    ; 8de1: a9 20       .
-    sta l007e                                                         ; 8de3: 85 7e       .~
+    sta Compare_char                                                  ; 8de3: 85 7e       .~
     sty input_buffer_ptr                                              ; 8de5: 84 7f       ..
 ; &8de7 referenced 8 times by &83a9, &83cc, &85fd, &8751, &87f5, &8953, &8da8, &8ead
 .sub_c8de7
-    lda l007e                                                         ; 8de7: a5 7e       .~
+    lda Compare_char                                                  ; 8de7: a5 7e       .~
     cmp #&0d                                                          ; 8de9: c9 0d       ..
     beq return_20                                                     ; 8deb: f0 f3       ..
     ldy input_buffer_ptr                                              ; 8ded: a4 7f       ..
@@ -2651,7 +2625,7 @@ l866d = c866c+1
     lda input_buffer,y                                                ; 8def: b9 00 05    ...
     cmp #&0d                                                          ; 8df2: c9 0d       ..
     beq return_20                                                     ; 8df4: f0 ea       ..
-    cmp l007e                                                         ; 8df6: c5 7e       .~
+    cmp Compare_char                                                  ; 8df6: c5 7e       .~
     bne return_20                                                     ; 8df8: d0 e6       ..
     iny                                                               ; 8dfa: c8          .
     bne loop_c8def                                                    ; 8dfb: d0 f2       ..
@@ -3463,7 +3437,7 @@ l866d = c866c+1
 
     ldx register_value_p                                              ; 9262: ae b6 07    ...
     ldy l07b7                                                         ; 9265: ac b7 07    ...
-    jsr sub_ca66a                                                     ; 9268: 20 6a a6     j.
+    jsr render_number                                                 ; 9268: 20 6a a6     j.
     jsr print_inline_string                                           ; 926b: 20 b2 a7     ..            ; prints the string after this call. Jumps to continue_after-<NAME>
     equb &2e, <(two_sided_flag), >(two_sided_flag) ; rol+2 two_sided_flag; 926e: 2e 2e 00    ...
     jsr flush_and_read_char                                           ; 9271: 20 12 a7     ..
@@ -4768,7 +4742,7 @@ l866d = c866c+1
     sty print_xpos                                                    ; 992f: 84 78       .x
     ldy #0                                                            ; 9931: a0 00       ..
     sty input_buffer_ptr                                              ; 9933: 84 7f       ..
-    sty l007e                                                         ; 9935: 84 7e       .~
+    sty Compare_char                                                  ; 9935: 84 7e       .~
     lda (current_line_ptr),y                                          ; 9937: b1 08       ..
     jsr check_for_command_prefix                                      ; 9939: 20 29 af     ).
     beq c9928                                                         ; 993c: f0 ea       ..
@@ -4806,7 +4780,7 @@ l866d = c866c+1
     bne c997b                                                         ; 9971: d0 08       ..
     lda #0                                                            ; 9973: a9 00       ..
     sta marker_array+1,x                                              ; 9975: 95 54       .T
-    inc l007e                                                         ; 9977: e6 7e       .~
+    inc Compare_char                                                  ; 9977: e6 7e       .~
     bne loop_c996e                                                    ; 9979: d0 f3       ..
 ; &997b referenced 1 time by &9971
 .c997b
@@ -4964,13 +4938,13 @@ l866d = c866c+1
 ; &9a59 referenced 2 times by &9a36, &9a4c
 .c9a59
     clv                                                               ; 9a59: b8          .
-    lda l007e                                                         ; 9a5a: a5 7e       .~
+    lda Compare_char                                                  ; 9a5a: a5 7e       .~
     rts                                                               ; 9a5c: 60          `
 
 ; &9a5d referenced 2 times by &9a30, &9a3e
 .sub_c9a5d
     sec                                                               ; 9a5d: 38          8
-    rol l007e                                                         ; 9a5e: 26 7e       &~
+    rol Compare_char                                                  ; 9a5e: 26 7e       &~
     ldy l0047                                                         ; 9a60: a4 47       .G
     dey                                                               ; 9a62: 88          .
     sty l003b                                                         ; 9a63: 84 3b       .;
@@ -5143,26 +5117,28 @@ l866d = c866c+1
 .c9b4a
     jsr read_char                                                     ; 9b4a: 20 19 a7     ..
     cmp current_tab_key                                               ; 9b4d: c5 7b       .{
-    bne c9b53                                                         ; 9b4f: d0 02       ..
+    bne not_tab_key                                                   ; 9b4f: d0 02       ..
     lda #9                                                            ; 9b51: a9 09       ..
+; ***************************************************************************************
 ; &9b53 referenced 1 time by &9b4f
-.c9b53
+.not_tab_key
     sta page_break_flag                                               ; 9b53: 85 38       .8
     cmp #&c0                                                          ; 9b55: c9 c0       ..
     bcs enter_printable_character                                     ; 9b57: b0 2f       ./
     tay                                                               ; 9b59: a8          .
     bmi c9b73                                                         ; 9b5a: 30 17       0.
     cmp #&20 ; ' '                                                    ; 9b5c: c9 20       .
-    bcc c9b64                                                         ; 9b5e: 90 04       ..
+    bcc non_printable_key_press                                       ; 9b5e: 90 04       ..
     cmp #&7f                                                          ; 9b60: c9 7f       ..
     bcc enter_printable_character                                     ; 9b62: 90 24       .$
+; ***************************************************************************************
 ; &9b64 referenced 1 time by &9b5e
-.c9b64
+.non_printable_key_press
     ldy #0                                                            ; 9b64: a0 00       ..
 ; &9b66 referenced 1 time by &9b6e
 .loop_c9b66
     lda non_function_key_table,y                                      ; 9b66: b9 05 b1    ...
-    bmi c9b4a                                                         ; 9b69: 30 df       0.
+    bmi c9b4a                                                         ; 9b69: 30 df       0.             ; End of list found
     iny                                                               ; 9b6b: c8          .
     cmp page_break_flag                                               ; 9b6c: c5 38       .8
     bne loop_c9b66                                                    ; 9b6e: d0 f6       ..
@@ -5178,8 +5154,9 @@ l866d = c866c+1
     jsr call_through_jumptable                                        ; 9b7c: 20 4a a8     J.
     jmp editor_loop                                                   ; 9b7f: 4c ea 9a    L..
 
+; ***************************************************************************************
 ; &9b82 referenced 2 times by &9b8c, &9b93
-.c9b82
+.beep_then_editor
     jsr beep                                                          ; 9b82: 20 a0 ac     ..
     jmp editor_loop                                                   ; 9b85: 4c ea 9a    L..
 
@@ -5188,10 +5165,10 @@ l866d = c866c+1
 .enter_printable_character
     ldy xpos                                                          ; 9b88: a4 40       .@
     cpy #&84                                                          ; 9b8a: c0 84       ..
-    bcs c9b82                                                         ; 9b8c: b0 f4       ..
+    bcs beep_then_editor                                              ; 9b8c: b0 f4       ..
     inc l006d                                                         ; 9b8e: e6 6d       .m
     jsr sub_caeac                                                     ; 9b90: 20 ac ae     ..
-    bcs c9b82                                                         ; 9b93: b0 ed       ..
+    bcs beep_then_editor                                              ; 9b93: b0 ed       ..
     lda current_edit_line_ptr                                         ; 9b95: a5 02       ..
     sta tmp6                                                          ; 9b97: 85 8b       ..
     lda current_edit_line_ptr+1                                       ; 9b99: a5 03       ..
@@ -5347,7 +5324,7 @@ l866d = c866c+1
     sta tmp5                                                          ; 9c7e: 85 8a       ..
     jsr make_space_for_insertion                                      ; 9c80: 20 cd a9     ..
     bcc c9c88                                                         ; 9c83: 90 03       ..
-    jmp ca8f9                                                         ; 9c85: 4c f9 a8    L..
+    jmp reset_stack_print_memory_full                                 ; 9c85: 4c f9 a8    L..
 
 ; &9c88 referenced 1 time by &9c83
 .c9c88
@@ -5569,7 +5546,7 @@ l866d = c866c+1
 
 ; &9db5 referenced 1 time by &9daa
 .c9db5
-    jmp ca8f9                                                         ; 9db5: 4c f9 a8    L..
+    jmp reset_stack_print_memory_full                                 ; 9db5: 4c f9 a8    L..
 
 ; ***************************************************************************************
 .delete_key
@@ -5975,7 +5952,7 @@ l866d = c866c+1
 
 ; &a013 referenced 1 time by &a003
 .ca013
-    jmp ca8f9                                                         ; a013: 4c f9 a8    L..
+    jmp reset_stack_print_memory_full                                 ; a013: 4c f9 a8    L..
 
 ; ***************************************************************************************
 .f1_top_of_text_key
@@ -6200,7 +6177,7 @@ l866d = c866c+1
     jsr ca6f9                                                         ; a140: 20 f9 a6     ..
     jsr sub_c8987                                                     ; a143: 20 87 89     ..
     jsr cb013                                                         ; a146: 20 13 b0     ..
-    jmp cacc6                                                         ; a149: 4c c6 ac    L..
+    jmp blank_marker_array                                            ; a149: 4c c6 ac    L..
 
 ; ***************************************************************************************
 .sf0_move_block_key
@@ -6217,7 +6194,7 @@ l866d = c866c+1
     lda doc_ptr1                                                      ; a165: a5 63       .c
     ldy doc_ptr1+1                                                    ; a167: a4 64       .d
     jsr move_cursor_to_address                                        ; a169: 20 83 ab     ..
-    jmp cacc6                                                         ; a16c: 4c c6 ac    L..
+    jmp blank_marker_array                                            ; a16c: 4c c6 ac    L..
 
 ; ***************************************************************************************
 .f11_copy_key
@@ -6331,7 +6308,7 @@ l866d = c866c+1
 
 ; &a21d referenced 1 time by &a1bd
 .ca21d
-    jmp ca8f9                                                         ; a21d: 4c f9 a8    L..
+    jmp reset_stack_print_memory_full                                 ; a21d: 4c f9 a8    L..
 
 ; ***************************************************************************************
 .cf1_next_match_key
@@ -7130,8 +7107,9 @@ l866d = c866c+1
     pla                                                               ; a668: 68          h
     rts                                                               ; a669: 60          `
 
+; ***************************************************************************************
 ; &a66a referenced 4 times by &80d5, &8282, &86e3, &9268
-.sub_ca66a
+.render_number
     stx tmp8                                                          ; a66a: 86 8d       ..
     sty tmp9                                                          ; a66c: 84 8e       ..
     lda #&ee                                                          ; a66e: a9 ee       ..
@@ -7299,7 +7277,7 @@ l866d = c866c+1
 ; &a73a referenced 2 times by &8098, &b054
 .clear_screen
     lda #&0c                                                          ; a73a: a9 0c       ..
-    bne ca75d                                                         ; a73c: d0 1f       ..             ; ALWAYS branch
+    bne setup_CRTC_10_write_JMP_oswrch                                ; a73c: d0 1f       ..             ; ALWAYS branch
 
 ; ***************************************************************************************
 ; &a73e referenced 3 times by &a22e, &a767, &a902
@@ -7326,8 +7304,9 @@ l866d = c866c+1
     lda #0                                                            ; a756: a9 00       ..
     jsr oswrch                                                        ; a758: 20 ee ff     ..            ; Write character 0
     lda #&0a                                                          ; a75b: a9 0a       ..
+; ***************************************************************************************
 ; &a75d referenced 1 time by &a73c
-.ca75d
+.setup_CRTC_10_write_JMP_oswrch
     jmp oswrch                                                        ; a75d: 4c ee ff    L..            ; Write character 10
 
 ; ***************************************************************************************
@@ -7486,18 +7465,19 @@ l866d = c866c+1
     ldy #0                                                            ; a7e2: a0 00       ..
     beq print_view_string_and_or_version                              ; a7e4: f0 04       ..             ; ALWAYS branch
 
+; ***************************************************************************************
 ; &a7e6 referenced 2 times by &a7ed, &a7f2
-.ca7e6
+.print_view_or_version_print_char
     jsr oswrch                                                        ; a7e6: 20 ee ff     ..            ; Write character
     iny                                                               ; a7e9: c8          .
 ; ***************************************************************************************
 ; &a7ea referenced 1 time by &a7e4
 .print_view_string_and_or_version
     lda view_string_and_version,y                                     ; a7ea: b9 f5 a7    ...
-    bne ca7e6                                                         ; a7ed: d0 f7       ..
+    bne print_view_or_version_print_char                              ; a7ed: d0 f7       ..
     lda #&20 ; ' '                                                    ; a7ef: a9 20       .
     dex                                                               ; a7f1: ca          .
-    bpl ca7e6                                                         ; a7f2: 10 f2       ..             ; If x was 1 then with print name and version
+    bpl print_view_or_version_print_char                              ; a7f2: 10 f2       ..             ; If x was 1 then with print name and version
     rts                                                               ; a7f4: 60          `
 
 ; &a7f5 referenced 1 time by &a7ea
@@ -7550,7 +7530,7 @@ l866d = c866c+1
     lda (tmp0),y                                                      ; a836: b1 85       ..
     cmp #&30 ; '0'                                                    ; a838: c9 30       .0
     bcs ca83f                                                         ; a83a: b0 03       ..
-    sta l007e                                                         ; a83c: 85 7e       .~
+    sta Compare_char                                                  ; a83c: 85 7e       .~
     iny                                                               ; a83e: c8          .
 ; &a83f referenced 1 time by &a83a
 .ca83f
@@ -7571,14 +7551,14 @@ l866d = c866c+1
 .call_through_jumptable
     asl a                                                             ; a84a: 0a          .
     clc                                                               ; a84b: 18          .
-    adc jumptable_ptr,y                                               ; a84c: 79 0a b1    y..
+    adc jumptable_reference,y                                         ; a84c: 79 0a b1    y..
     sta tmp8                                                          ; a84f: 85 8d       ..
     lda is_tube_flag                                                  ; a851: a5 52       .R
-    bpl ca859                                                         ; a853: 10 04       ..
+    bpl on_tube_change_value                                          ; a853: 10 04       ..
     and #1                                                            ; a855: 29 01       ).
     bne ca85c                                                         ; a857: d0 03       ..
 ; &a859 referenced 1 time by &a853
-.ca859
+.on_tube_change_value
     inc la85d                                                         ; a859: ee 5d a8    .].
 ; &a85c referenced 1 time by &a857
 .ca85c
@@ -7694,15 +7674,17 @@ la85d = ca85c+1
 .ca8f4
     jsr sub_ca871                                                     ; a8f4: 20 71 a8     q.
     bcc return_64                                                     ; a8f7: 90 fa       ..
+; ***************************************************************************************
 ; &a8f9 referenced 4 times by &9c85, &9db5, &a013, &a21d
-.ca8f9
+.reset_stack_print_memory_full
     ldx #&ff                                                          ; a8f9: a2 ff       ..
     txs                                                               ; a8fb: 9a          .
-    jsr sub_ca902                                                     ; a8fc: 20 02 a9     ..
+    jsr print_memory_full_press_escape                                ; a8fc: 20 02 a9     ..
     jmp editor_loop                                                   ; a8ff: 4c ea 9a    L..
 
+; ***************************************************************************************
 ; &a902 referenced 2 times by &831f, &a8fc
-.sub_ca902
+.print_memory_full_press_escape
     jsr cursor_off                                                    ; a902: 20 3e a7     >.
     ldx #3                                                            ; a905: a2 03       ..             ; X=horizontal position
     ldy #0                                                            ; a907: a0 00       ..             ; Y=vertical position
@@ -7713,18 +7695,20 @@ la85d = ca85c+1
     dey                                                               ; a914: 88          .
     dey                                                               ; a915: 88          .
     ldx #0                                                            ; a916: a2 00       ..
-    beq ca91d                                                         ; a918: f0 03       ..             ; ALWAYS branch
+    beq print_text_memory_full_press_escape                           ; a918: f0 03       ..             ; ALWAYS branch
 
+; ***************************************************************************************
 ; &a91a referenced 1 time by &a924
-.loop_ca91a
+.memory_full_print_char
     jsr oswrch                                                        ; a91a: 20 ee ff     ..            ; Write character
+; ***************************************************************************************
 ; &a91d referenced 1 time by &a918
-.ca91d
-    lda la94d,x                                                       ; a91d: bd 4d a9    .M.
+.print_text_memory_full_press_escape
+    lda Memory_full_text,x                                            ; a91d: bd 4d a9    .M.
     beq ca926                                                         ; a920: f0 04       ..
     inx                                                               ; a922: e8          .
     dey                                                               ; a923: 88          .
-    bne loop_ca91a                                                    ; a924: d0 f4       ..
+    bne memory_full_print_char                                        ; a924: d0 f4       ..
 ; &a926 referenced 1 time by &a920
 .ca926
     jsr set_normal_text_if_not_mode_7                                 ; a926: 20 1d a5     ..
@@ -7753,7 +7737,7 @@ la85d = ca85c+1
     rts                                                               ; a94c: 60          `
 
 ; &a94d referenced 1 time by &a91d
-.la94d
+.Memory_full_text
     equs "Memory full - Press ESCAPE"                                 ; a94d: 4d 65 6d... Mem
     equb 0                                                            ; a967: 00          .
 
@@ -8028,12 +8012,13 @@ la85d = ca85c+1
 .wipe_buffer
     ldy #0                                                            ; aac7: a0 00       ..
     ldx #&89                                                          ; aac9: a2 89       ..
+; ***************************************************************************************
 ; &aacb referenced 1 time by &aacf
-.loop_caacb
+.wipe_buffer_loop
     sta (ptr1),y                                                      ; aacb: 91 00       ..
     iny                                                               ; aacd: c8          .
     dex                                                               ; aace: ca          .
-    bne loop_caacb                                                    ; aacf: d0 fa       ..
+    bne wipe_buffer_loop                                              ; aacf: d0 fa       ..
     rts                                                               ; aad1: 60          `
 
 ; &aad2 referenced 7 times by &9a48, &9d59, &9f6c, &a072, &a2b1, &a2f3, &a382
@@ -8153,14 +8138,16 @@ la85d = ca85c+1
 ; &ab5a referenced 2 times by &8eaa, &8f1c
 .find_margins_of_current_ruler
     jsr sub_cab7c                                                     ; ab5a: 20 7c ab     |.
+; ***************************************************************************************
 ; &ab5d referenced 1 time by &ab72
-.loop_cab5d
+.current_ruler_right_stop
     lda (current_ruler_ptr),y                                         ; ab5d: b1 06       ..
     cmp #&3e ; '>'                                                    ; ab5f: c9 3e       .>
-    bne cab65                                                         ; ab61: d0 02       ..
+    bne current_ruler_left_stop                                       ; ab61: d0 02       ..
     sty ruler_left_stop                                               ; ab63: 84 3f       .?
+; ***************************************************************************************
 ; &ab65 referenced 1 time by &ab61
-.cab65
+.current_ruler_left_stop
     cmp #&3c ; '<'                                                    ; ab65: c9 3c       .<
     bne cab6b                                                         ; ab67: d0 02       ..
     sty ruler_right_stop                                              ; ab69: 84 3e       .>
@@ -8170,7 +8157,7 @@ la85d = ca85c+1
     beq cab74                                                         ; ab6d: f0 05       ..
     iny                                                               ; ab6f: c8          .
     cpy #&84                                                          ; ab70: c0 84       ..
-    bne loop_cab5d                                                    ; ab72: d0 e9       ..
+    bne current_ruler_right_stop                                      ; ab72: d0 e9       ..
 ; &ab74 referenced 1 time by &ab6d
 .cab74
     sty l003a                                                         ; ab74: 84 3a       .:
@@ -8430,20 +8417,23 @@ la85d = ca85c+1
     sta area_end_ptr+1                                                ; acc3: 85 62       .b
     rts                                                               ; acc5: 60          `
 
+; ***************************************************************************************
 ; &acc6 referenced 2 times by &a149, &a16c
-.cacc6
+.blank_marker_array
     lda #0                                                            ; acc6: a9 00       ..
     ldx #3                                                            ; acc8: a2 03       ..
+; ***************************************************************************************
 ; &acca referenced 1 time by &accd
-.loop_cacca
+.set_marker_array
     sta marker_array,x                                                ; acca: 95 53       .S
     dex                                                               ; accc: ca          .
-    bpl loop_cacca                                                    ; accd: 10 fb       ..
+    bpl set_marker_array                                              ; accd: 10 fb       ..
     rts                                                               ; accf: 60          `
 
 ; &acd0 referenced 3 times by &a134, &a14f, &a172
 .sub_cacd0
     lda #&31 ; '1'                                                    ; acd0: a9 31       .1
+; Marker 1 character
     jsr lookup_marker                                                 ; acd2: 20 a7 ac     ..
     bcs return_74                                                     ; acd5: b0 27       .'
     beq cacfd                                                         ; acd7: f0 24       .$
@@ -8452,6 +8442,7 @@ la85d = ca85c+1
     lda marker_array+1,x                                              ; acdd: b5 54       .T
     sta area_start_ptr+1                                              ; acdf: 85 60       .`
     lda #&32 ; '2'                                                    ; ace1: a9 32       .2
+; Marker 2 character
     jsr lookup_marker                                                 ; ace3: 20 a7 ac     ..
     bcs return_74                                                     ; ace6: b0 16       ..
     beq cacfd                                                         ; ace8: f0 13       ..
@@ -8475,7 +8466,7 @@ la85d = ca85c+1
 .sub_cacff
     jsr get_line_length                                               ; acff: 20 a9 aa     ..
     cpy xpos                                                          ; ad02: c4 40       .@
-    bcc cad15                                                         ; ad04: 90 0f       ..
+    bcc line_space_left                                               ; ad04: 90 0f       ..
     ldy #0                                                            ; ad06: a0 00       ..
     lda (current_format_line_ptr),y                                   ; ad08: b1 04       ..
     ldy xpos                                                          ; ad0a: a4 40       .@
@@ -8487,8 +8478,9 @@ la85d = ca85c+1
 ; &ad14 referenced 1 time by &ad0f
 .cad14
     tya                                                               ; ad14: 98          .
+; ***************************************************************************************
 ; &ad15 referenced 1 time by &ad04
-.cad15
+.line_space_left
     clc                                                               ; ad15: 18          .
     adc current_line_ptr                                              ; ad16: 65 08       e.
     sta ptr1,x                                                        ; ad18: 95 00       ..
@@ -8525,27 +8517,29 @@ la85d = ca85c+1
     ldy #0                                                            ; ad3e: a0 00       ..
     sty tmp8                                                          ; ad40: 84 8d       ..
     sty tmp9                                                          ; ad42: 84 8e       ..
-    bcs cad5a                                                         ; ad44: b0 14       ..
-    bit lad5e                                                         ; ad46: 2c 5e ad    ,^.
+    bcs render_register_clear_overflow                                ; ad44: b0 14       ..
+    bit byte_table_hex_40                                             ; ad46: 2c 5e ad    ,^.
     cmp #&44 ; 'D'                                                    ; ad49: c9 44       .D
-    beq cad5b                                                         ; ad4b: f0 0e       ..
+    beq render_register_restore_y_exit                                ; ad4b: f0 0e       ..
     cmp #&54 ; 'T'                                                    ; ad4d: c9 54       .T
-    beq cad5b                                                         ; ad4f: f0 0a       ..
+    beq render_register_restore_y_exit                                ; ad4f: f0 0a       ..
     lda (tmp6),y                                                      ; ad51: b1 8b       ..
     sta tmp8                                                          ; ad53: 85 8d       ..
     iny                                                               ; ad55: c8          .              ; Y=&01
     lda (tmp6),y                                                      ; ad56: b1 8b       ..
     sta tmp9                                                          ; ad58: 85 8e       ..
+; ***************************************************************************************
 ; &ad5a referenced 1 time by &ad44
-.cad5a
+.render_register_clear_overflow
     clv                                                               ; ad5a: b8          .
+; ***************************************************************************************
 ; &ad5b referenced 2 times by &ad4b, &ad4f
-.cad5b
+.render_register_restore_y_exit
     ldy l0084                                                         ; ad5b: a4 84       ..
     rts                                                               ; ad5d: 60          `
 
 ; &ad5e referenced 1 time by &ad46
-.lad5e
+.byte_table_hex_40
     equb &40                                                          ; ad5e: 40          @
 
 ; ***************************************************************************************
@@ -9229,17 +9223,24 @@ la85d = ca85c+1
 
 ; &b0fd referenced 2 times by &a687, &a68e
 .decimal_table
-    equw &2710, &03e8, &0064, &000a                                   ; b0fd: 10 27 e8... .'.
+    equb &10                                                          ; b0fd: 10          .
 ; &b0fe referenced 2 times by &a67e, &a695
+    equb &27, &e8, 3, &64, 0, &0a, 0                                  ; b0fe: 27 e8 03... '..
 ; &b105 referenced 1 time by &9b66
 .non_function_key_table
     equb &1b, &0d, &7f                                                ; b105: 1b 0d 7f    ...
+; Escape key, Return Key, Delete Key
     equb 9, &ff                                                       ; b108: 09 ff       ..
+; Tab Key
 ; &b10a referenced 1 time by &a84c
-.jumptable_ptr
-lb10b = jumptable_ptr+1
-    equw &b112, &b292, &b17a, &b1ae                                   ; b10a: 12 b1 92... ...
+.jumptable_reference
+    equb <(jumptable_0_editor)                                        ; b10a: 12          .
 ; &b10b referenced 1 time by &a85e
+.lb10b
+    equb        >(jumptable_0_editor),        <(jumptable_2_format)   ; b10b: b1 92       ..
+    equb        >(jumptable_2_format),           <(jumptable_4_cli)   ; b10d: b2 7a       .z
+    equb           >(jumptable_4_cli), <(jumptable_6_errorhandling)   ; b10f: b1 ae       ..
+    equb >(jumptable_6_errorhandling)                                 ; b111: b1          .
 .jumptable_0_editor
     equw                  esc_key,             return_key             ; b112: dd 81 33... ..3
     equw               delete_key,                tab_key             ; b116: b8 9d e8... ...
@@ -9979,7 +9980,7 @@ save pydis_start, pydis_end
 ;     input_buffer+0:                        11
 ;     l0012:                                 11
 ;     l0079:                                 11
-;     l007e:                                 10
+;     Compare_char:                          10
 ;     microspacing_flag:                     10
 ;     oshwm:                                 10
 ;     oshwm+0:                               10
@@ -10105,7 +10106,6 @@ save pydis_start, pydis_end
 ;     c9eae:                                  4
 ;     ca109:                                  4
 ;     ca4a1:                                  4
-;     ca8f9:                                  4
 ;     call_print_driver:                      4
 ;     call_through_jumptable:                 4
 ;     change_mode:                            4
@@ -10123,6 +10123,8 @@ save pydis_start, pydis_end
 ;     page_length:                            4
 ;     printing_from_file_flag:                4
 ;     read_char:                              4
+;     render_number:                          4
+;     reset_stack_print_memory_full:          4
 ;     return_22:                              4
 ;     set_inverted_text_if_not_mode_7:        4
 ;     set_normal_text_if_not_mode_7:          4
@@ -10130,7 +10132,6 @@ save pydis_start, pydis_end
 ;     sub_c93e5:                              4
 ;     sub_c9716:                              4
 ;     sub_ca566:                              4
-;     sub_ca66a:                              4
 ;     sub_cab26:                              4
 ;     sub_cae7a:                              4
 ;     wipe_buffer:                            4
@@ -10227,6 +10228,8 @@ save pydis_start, pydis_end
 ;     add_CR_to_filename:                     2
 ;     array_of_screenwidths:                  2
 ;     bad_filename_error:                     2
+;     beep_then_editor:                       2
+;     blank_marker_array:                     2
 ;     build_load_osfile_block:                2
 ;     c8195:                                  2
 ;     c821e:                                  2
@@ -10292,7 +10295,6 @@ save pydis_start, pydis_end
 ;     c9b1e:                                  2
 ;     c9b38:                                  2
 ;     c9b4a:                                  2
-;     c9b82:                                  2
 ;     c9baa:                                  2
 ;     c9bb8:                                  2
 ;     c9c00:                                  2
@@ -10330,7 +10332,6 @@ save pydis_start, pydis_end
 ;     ca6f1:                                  2
 ;     ca70b:                                  2
 ;     ca743:                                  2
-;     ca7e6:                                  2
 ;     ca804:                                  2
 ;     ca8a5:                                  2
 ;     ca8b0:                                  2
@@ -10345,9 +10346,7 @@ save pydis_start, pydis_end
 ;     cabf6:                                  2
 ;     cac14:                                  2
 ;     cac47:                                  2
-;     cacc6:                                  2
 ;     cacfd:                                  2
-;     cad5b:                                  2
 ;     cada5:                                  2
 ;     caded:                                  2
 ;     cae30:                                  2
@@ -10414,11 +10413,14 @@ save pydis_start, pydis_end
 ;     parse_mark_from_command:                2
 ;     prepare_print_driver:                   2
 ;     print_document:                         2
+;     print_memory_full_press_escape:         2
+;     print_view_or_version_print_char:       2
 ;     printer_driver_ptr+1:                   2
 ;     read_file:                              2
 ;     read_first_chunk_from_input_fh:         2
 ;     render_date_time_to_output_buffer:      2
 ;     render_register:                        2
+;     render_register_restore_y_exit:         2
 ;     reset_area_to_entire_document:          2
 ;     return_11:                              2
 ;     return_14:                              2
@@ -10469,7 +10471,6 @@ save pydis_start, pydis_end
 ;     sub_ca48f:                              2
 ;     sub_ca54f:                              2
 ;     sub_ca871:                              2
-;     sub_ca902:                              2
 ;     sub_caa47:                              2
 ;     sub_cabf9:                              2
 ;     sub_cac8f:                              2
@@ -10484,10 +10485,12 @@ save pydis_start, pydis_end
 ;     write_area_to_output_fh:                2
 ;     write_hex_to_output_buffer:             2
 ;     Mark_Colton:                            1
+;     Memory_full_text:                       1
 ;     binary_version:                         1
 ;     brk_handler_ptr:                        1
 ;     brkv:                                   1
 ;     build_save_osfind_block:                1
+;     byte_table_hex_40:                      1
 ;     c804e:                                  1
 ;     c80db:                                  1
 ;     c8149:                                  1
@@ -10497,12 +10500,10 @@ save pydis_start, pydis_end
 ;     c817d:                                  1
 ;     c8182:                                  1
 ;     c8189:                                  1
-;     c81da:                                  1
 ;     c81f7:                                  1
 ;     c8210:                                  1
 ;     c8237:                                  1
 ;     c826d:                                  1
-;     c82c1:                                  1
 ;     c82e1:                                  1
 ;     c82fd:                                  1
 ;     c830a:                                  1
@@ -10532,7 +10533,6 @@ save pydis_start, pydis_end
 ;     c86d1:                                  1
 ;     c873f:                                  1
 ;     c8745:                                  1
-;     c8766:                                  1
 ;     c87e3:                                  1
 ;     c87e8:                                  1
 ;     c88c6:                                  1
@@ -10691,8 +10691,6 @@ save pydis_start, pydis_end
 ;     c9ad7:                                  1
 ;     c9af8:                                  1
 ;     c9b43:                                  1
-;     c9b53:                                  1
-;     c9b64:                                  1
 ;     c9b73:                                  1
 ;     c9bc1:                                  1
 ;     c9bcc:                                  1
@@ -10781,18 +10779,15 @@ save pydis_start, pydis_end
 ;     ca6bd:                                  1
 ;     ca6e3:                                  1
 ;     ca707:                                  1
-;     ca75d:                                  1
 ;     ca7c7:                                  1
 ;     ca836:                                  1
 ;     ca83f:                                  1
-;     ca859:                                  1
 ;     ca85c:                                  1
 ;     ca897:                                  1
 ;     ca8c2:                                  1
 ;     ca8c9:                                  1
 ;     ca8e7:                                  1
 ;     ca8f2:                                  1
-;     ca91d:                                  1
 ;     ca926:                                  1
 ;     ca934:                                  1
 ;     ca97b:                                  1
@@ -10814,7 +10809,6 @@ save pydis_start, pydis_end
 ;     cab10:                                  1
 ;     cab1c:                                  1
 ;     cab24:                                  1
-;     cab65:                                  1
 ;     cab6b:                                  1
 ;     cab74:                                  1
 ;     cabc3:                                  1
@@ -10828,8 +10822,6 @@ save pydis_start, pydis_end
 ;     cac54:                                  1
 ;     cac65:                                  1
 ;     cad14:                                  1
-;     cad15:                                  1
-;     cad5a:                                  1
 ;     cad89:                                  1
 ;     cad9f:                                  1
 ;     cada2:                                  1
@@ -10857,6 +10849,8 @@ save pydis_start, pydis_end
 ;     close_rw_and_return_to_cli:             1
 ;     compute_required_space_for_insertion:   1
 ;     create_go_command:                      1
+;     current_ruler_left_stop:                1
+;     current_ruler_right_stop:               1
 ;     display_bytes_free:                     1
 ;     display_empty:                          1
 ;     display_no_file:                        1
@@ -10881,6 +10875,7 @@ save pydis_start, pydis_end
 ;     f4_beginning_of_line_key:               1
 ;     f9_delete_char_key:                     1
 ;     fix_addresses_after_moved_to_tube:      1
+;     fold_cmd_store_folding_flag:            1
 ;     footer_text_maybe:                      1
 ;     footer_text_maybe+0:                    1
 ;     get_byte_from_file:                     1
@@ -10890,7 +10885,9 @@ save pydis_start, pydis_end
 ;     input_buffer+1:                         1
 ;     input_line_not_escaped:                 1
 ;     input_line_not_oscli:                   1
-;     jumptable_ptr:                          1
+;     jump_run_editor:                        1
+;     jump_to_error_not_enough_memory:        1
+;     jumptable_reference:                    1
 ;     l00fd:                                  1
 ;     l0101:                                  1
 ;     l0102:                                  1
@@ -10912,8 +10909,6 @@ save pydis_start, pydis_end
 ;     l9765:                                  1
 ;     la652:                                  1
 ;     la85d:                                  1
-;     la94d:                                  1
-;     lad5e:                                  1
 ;     language_handler:                       1
 ;     lb10b:                                  1
 ;     lb264:                                  1
@@ -10922,6 +10917,7 @@ save pydis_start, pydis_end
 ;     lbf90:                                  1
 ;     lbf96:                                  1
 ;     lbfff:                                  1
+;     line_space_left:                        1
 ;     local_service_handler:                  1
 ;     loop_c813c:                             1
 ;     loop_c822a:                             1
@@ -10986,7 +10982,6 @@ save pydis_start, pydis_end
 ;     loop_ca809:                             1
 ;     loop_ca822:                             1
 ;     loop_ca8d4:                             1
-;     loop_ca91a:                             1
 ;     loop_ca92e:                             1
 ;     loop_ca93b:                             1
 ;     loop_ca9af:                             1
@@ -10994,12 +10989,9 @@ save pydis_start, pydis_end
 ;     loop_ca9f0:                             1
 ;     loop_caa75:                             1
 ;     loop_caab3:                             1
-;     loop_caacb:                             1
 ;     loop_caae3:                             1
 ;     loop_cab05:                             1
-;     loop_cab5d:                             1
 ;     loop_caca5:                             1
-;     loop_cacca:                             1
 ;     loop_cad8d:                             1
 ;     loop_cadac:                             1
 ;     loop_cadef:                             1
@@ -11015,8 +11007,12 @@ save pydis_start, pydis_end
 ;     loop_cb0c1:                             1
 ;     loop_cb2f2:                             1
 ;     loop_cbfe4:                             1
+;     memory_full_print_char:                 1
 ;     misc_table:                             1
 ;     non_function_key_table:                 1
+;     non_printable_key_press:                1
+;     not_tab_key:                            1
+;     on_tube_change_value:                   1
 ;     osargs:                                 1
 ;     osbget:                                 1
 ;     osbput:                                 1
@@ -11024,6 +11020,7 @@ save pydis_start, pydis_end
 ;     osrdch:                                 1
 ;     parse_command:                          1
 ;     perform_initialisation:                 1
+;     print_text_memory_full_press_escape:    1
 ;     print_to_screen:                        1
 ;     print_view_or_version:                  1
 ;     print_view_string_and_or_version:       1
@@ -11032,6 +11029,7 @@ save pydis_start, pydis_end
 ;     register_value_array:                   1
 ;     render_number_to_callback:              1
 ;     render_number_to_output_buffer:         1
+;     render_register_clear_overflow:         1
 ;     reset_document_name_after_load:         1
 ;     reset_register_value_array:             1
 ;     retore_cursor_position:                 1
@@ -11095,6 +11093,8 @@ save pydis_start, pydis_end
 ;     save_cursor_position:                   1
 ;     service_handler:                        1
 ;     set_document_name_to_filename_buffer:   1
+;     set_marker_array:                       1
+;     setup_CRTC_10_write_JMP_oswrch:         1
 ;     show_format_flag:                       1
 ;     show_insert_mode_flag:                  1
 ;     star_go_command:                        1
@@ -11127,15 +11127,16 @@ save pydis_start, pydis_end
 ;     sub_cb2de:                              1
 ;     tmp_store_bytes_free:                   1
 ;     view_string_and_version:                1
+;     wipe_buffer_loop:                       1
 ;     write_area_to_rw_fh:                    1
 
 ; Stats:
 ;     Total size (Code + Data) = 16384 bytes
-;     Code                     = 12247 bytes (75%)
-;     Data                     = 4137 bytes (25%)
+;     Code                     = 12246 bytes (75%)
+;     Data                     = 4138 bytes (25%)
 ;
-;     Number of instructions   = 6112
-;     Number of data bytes     = 3374 bytes
-;     Number of data words     = 238 bytes
+;     Number of instructions   = 6111
+;     Number of data bytes     = 3391 bytes
+;     Number of data words     = 222 bytes
 ;     Number of string bytes   = 525 bytes
 ;     Number of strings        = 76
